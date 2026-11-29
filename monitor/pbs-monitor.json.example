@@ -1,0 +1,12 @@
+{
+  "host": "192.168.30.251",
+  "ssh_port": 5225,
+  "https_port": 8007,
+  "identity": "/etc/pbs-monitor/id_ed25519",
+  "known_hosts": "/etc/pbs-monitor/known_hosts",
+  "telegram_config": "/etc/pbs-monitor/telegram-send.conf",
+  "telegram_send": "/usr/bin/telegram-send",
+  "down_seconds": 300,
+  "warn_hours": 26,
+  "critical_hours": 36
+}

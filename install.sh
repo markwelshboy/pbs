@@ -39,10 +39,10 @@ command -v proxmox-backup-manager >/dev/null 2>&1 \
 
 if [[ "$INSTALL_DEPS" == "1" ]]; then
   apt-get update
-  DEBIAN_FRONTEND=noninteractive apt-get install -y jq rclone smartmontools openssl
+  DEBIAN_FRONTEND=noninteractive apt-get install -y jq rclone smartmontools openssl python3
 fi
 
-for cmd in jq rclone smartctl openssl; do
+for cmd in jq rclone smartctl openssl python3; do
   command -v "$cmd" >/dev/null 2>&1 \
     || { echo "ERROR: missing dependency: $cmd (rerun with --install-deps)" >&2; exit 1; }
 done
@@ -55,6 +55,10 @@ install -d -o root -g root -m 0750 /var/log/pbs-protection
 install -o root -g root -m 0640 \
   "$ROOT_DIR/scripts/lib/common.sh" \
   /usr/local/lib/pbs-protection/common.sh
+
+install -o root -g root -m 0640 "$ROOT_DIR/scripts/lib/kernel_gate.py" /usr/local/lib/pbs-protection/kernel_gate.py
+install -o root -g root -m 0750 "$ROOT_DIR/scripts/pbs-protection-kernel.sh" /usr/local/sbin/pbs-protection-kernel
+install -o root -g root -m 0755 "$ROOT_DIR/scripts/pbs-protection-monitor-status.sh" /usr/local/sbin/pbs-protection-monitor-status
 
 install -o root -g root -m 0750 \
   "$ROOT_DIR/scripts/pbs-protection-cycle.sh" \

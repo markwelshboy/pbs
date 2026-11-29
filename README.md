@@ -69,3 +69,9 @@ sudo systemctl enable --now pbs-protection-monthly-verify.timer
 
 Do not disable or delete the old jobs until the first new NAS and S3 promotion has
 completed and been inspected. See `docs/MIGRATION.md`.
+
+## Power recovery and external monitoring
+
+See [docs/POWER-RECOVERY.md](docs/POWER-RECOVERY.md) for the cross-boot kernel gate, exact-event acknowledgement, and independent Docker VM monitoring setup.
+
+Run regression tests with `python3 -m unittest discover -s tests -v`.

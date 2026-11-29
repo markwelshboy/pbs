@@ -1,0 +1,12 @@
+name: Protection regression tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -v
+      - run: |
+          for f in install.sh deploy.sh scripts/*.sh scripts/lib/*.sh; do bash -n "$f"; done

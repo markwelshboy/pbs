@@ -162,17 +162,16 @@ check_smart() {
 
 check_kernel_storage_errors() {
   CURRENT_STAGE="kernel-errors"
-  local since_epoch pattern matches
-  since_epoch="$(jq -r '.completed_epoch // empty' "${STATE_DIR}/last-success.json" 2>/dev/null || true)"
-  [[ "$since_epoch" =~ ^[0-9]+$ ]] || since_epoch="$(( $(epoch_now) - ${KERNEL_ERROR_LOOKBACK_HOURS:-36} * 3600 ))"
-
-  pattern='I/O error|Buffer I/O|blk_update_request|EXT4-fs (error|warning)|medium error|uncorrected|mpt[23]sas.*(fault|timeout|failed|abort)|scsi.*(abort|timeout|offline)|sas.*timeout'
-  matches="$(journalctl -k --since "@${since_epoch}" --no-pager 2>/dev/null | grep -Eai "$pattern" || true)"
-  if [[ -n "$matches" ]]; then
-    printf '%s\n' "$matches" >>"$CURRENT_LOG"
-    die "kernel storage-error patterns were found since the previous successful promotion"
+  local output rc
+  if output="$(python3 "$(dirname "$COMMON_LIB")/kernel_gate.py" \
+      --state-dir "$STATE_DIR" --lookback-hours "${KERNEL_ERROR_LOOKBACK_HOURS:-36}" check 2>&1)"; then
+    printf '%s\n' "$output" >>"$CURRENT_LOG"
+    log "no unacknowledged kernel storage-error patterns found"
+  else
+    rc=$?
+    printf '%s\n' "$output" >>"$CURRENT_LOG"
+    die "kernel storage gate failed (rc=$rc); review cycle log and pbs-protection-kernel list"
   fi
-  log "no kernel storage-error patterns found"
 }
 
 snapshot_json() {
@@ -367,7 +366,7 @@ run_prune_and_gc() {
 main() {
   require_root
   for cmd in jq flock mountpoint findmnt journalctl smartctl openssl \
-             proxmox-backup-manager proxmox-backup-client rclone timeout; do
+             proxmox-backup-manager proxmox-backup-client rclone timeout python3; do
     require_cmd "$cmd"
   done
   acquire_lock
@@ -396,11 +395,13 @@ main() {
   fi
 
   wait_for_pbs_idle
+  check_kernel_storage_errors
   set_datastore_read_only
   sync_nas
   clear_datastore_maintenance
   sync_s3
   archive_safe_config
+  check_kernel_storage_errors
   write_promotion_markers
   run_prune_and_gc
 

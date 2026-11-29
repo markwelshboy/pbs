@@ -1,0 +1,16 @@
+[Unit]
+Description=Independent PBS availability and promotion monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/pbs-monitor/pbs_monitor.py --config /etc/pbs-monitor/config.json --state /var/lib/pbs-monitor/state.json
+StateDirectory=pbs-monitor
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+TimeoutStartSec=120
