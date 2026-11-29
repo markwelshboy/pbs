@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import subprocess
 import unittest
+from unittest.mock import patch
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 def load(name, path):
@@ -36,6 +38,28 @@ class KernelTests(unittest.TestCase):
             raise subprocess.CalledProcessError(1, cmd)
         with self.assertRaises(subprocess.CalledProcessError):
             gate.scan(1, run)
+
+    def test_exact_acknowledgement_and_new_event(self):
+        first = {"id": "a", "boot": "boot1", "timestamp_us": "10", "message": "I/O error"}
+        second = {**first, "id": "b", "boot": "boot2"}
+        with tempfile.TemporaryDirectory() as d, patch.object(gate.os, "geteuid", return_value=0), patch.object(gate.time, "time", return_value=200000):
+            state = Path(d)
+            marker = state / "last-success.json"
+            original = '{"completed_epoch":100000}'
+            marker.write_text(original)
+            def invoke(*args):
+                with patch.object(gate.sys, "argv", ["gate", "--state-dir", d, *args]):
+                    return gate.main()
+            with patch.object(gate, "scan", return_value={"a": first}):
+                self.assertEqual(invoke("check"), 1)
+                self.assertEqual(invoke("ack", "--id", "a", "--reason", "resolved"), 0)
+                self.assertEqual(invoke("check"), 0)
+            with patch.object(gate, "scan", return_value={"a": first, "b": second}):
+                self.assertEqual(invoke("check"), 1)
+            self.assertEqual(marker.read_text(), original)
+            audit = json.loads((state / "kernel-acknowledgements.json").read_text())
+            self.assertEqual(audit["a"]["reason"], "resolved")
+            self.assertNotIn("b", audit)
 
 class MonitorTests(unittest.TestCase):
     def test_transitions(self):

@@ -39,7 +39,7 @@ def read_json(path, default):
 def scan(since, runner=subprocess.run):
     # Do not use -k: journalctl -k implies the current boot.
     result = runner(["journalctl", "--since", "@" + str(since), "--no-pager",
-                     "--quiet", "--output=json", "_TRANSPORT=kernel"],
+                     "--quiet", "--all", "--output=json", "_TRANSPORT=kernel"],
                     capture_output=True, text=True, check=True, timeout=120)
     events = {}
     for line in result.stdout.splitlines():

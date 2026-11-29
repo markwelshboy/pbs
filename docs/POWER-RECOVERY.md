@@ -19,6 +19,22 @@ and the corrected cycle 20261129T180926Z completed NAS and S3 promotion.
 - Inspect any persistent datastore maintenance mode after an abrupt stop;
   do not clear it while another operation is legitimately running.
 
+## Upgrade an existing PBS installation
+
+From ddraigPC, in the existing checkout, pull main and run the tests first.
+Check that no protection cycle, monthly verification or daily report is active.
+Do not interrupt an active promotion. Existing timers need not be disabled
+permanently, and the installer preserves existing configuration and token.
+
+    git pull --ff-only
+    python3 -m unittest discover -s tests -v
+    bash ./deploy.sh pbs-mini-direct
+
+After deployment, run pbs-protection-kernel list and pbs-protection-cycle
+--check on PBS. Verify existing timers remain enabled. A cross-boot scan
+may surface an older real event; investigate before acknowledging it.
+Do not use --rotate-reader-token or --disable-legacy for this upgrade.
+
 ## Kernel gate
 
 The scan uses the retained system journal across boots, since the last genuine
@@ -102,7 +118,7 @@ From the repo root on Docker VM, as root:
     install -d -m 0755 /usr/local/lib/pbs-monitor
     install -m 0644 monitor/pbs_monitor.py /usr/local/lib/pbs-monitor/
     install -m 0644 monitor/pbs-monitor.{service,timer} /etc/systemd/system/
-    install -m 0600 monitor/pbs-monitor.json.example /etc/pbs-monitor/config.json
+    test -e /etc/pbs-monitor/config.json || install -m 0600 monitor/pbs-monitor.json.example /etc/pbs-monitor/config.json
     # Set actual PBS address and port in config.json (example is not verified).
     # Install telegram-send if needed and configure a dedicated or existing bot
     # using telegram-send --config /etc/pbs-monitor/telegram-send.conf --configure.

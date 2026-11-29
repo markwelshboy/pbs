@@ -23,12 +23,14 @@ def probe(c):
                                 check=True, timeout=20)
         data = json.loads(result.stdout)
         if data.get("schema") != 1 or data.get("services_active") is not True:
+            print("PBS status reports inactive services or an unsupported schema", flush=True)
             return False, None
         epoch = data["completed_epoch"]
         if epoch is not None and (type(epoch) is not int or not 0 < epoch <= time.time()+60):
             return False, None
         return True, epoch
-    except (OSError, ValueError, KeyError, AttributeError, TypeError, subprocess.SubprocessError):
+    except (OSError, ValueError, KeyError, AttributeError, TypeError, subprocess.SubprocessError) as exc:
+        print("PBS probe failed: " + type(exc).__name__, flush=True)
         return False, None
 
 def evaluate(state, ok, epoch, now, c):
